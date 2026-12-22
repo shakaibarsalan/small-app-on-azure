@@ -1,3 +1,4 @@
 Syslog
-| where TimeGenerated > ago(26h)
 | where ProcessName == "register-backup" and SyslogMessage startswith "backup ok"
+| summarize LastBackup = max(TimeGenerated)
+| where isnull(LastBackup) or LastBackup < ago(26h)

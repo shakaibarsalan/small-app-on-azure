@@ -106,11 +106,11 @@ resource vmAlerts 'Microsoft.Insights/metricAlerts@2018-03-01' = [
   }
 ]
 
-// The queries are in infra/shared/alerts. Two look for bad lines, one for a good line that is missing.
+// The queries are in infra/shared/alerts. Each one returns rows only when something is wrong.
 var logAlerts = [
-  { name: 'disk-nearly-full', query: loadTextContent('../../shared/alerts/disk-nearly-full.kql'), severity: 2, every: 'PT15M', window: 'PT15M', lookBack: null, operator: 'GreaterThan', threshold: 0 }
-  { name: 'app-unhealthy', query: loadTextContent('../../shared/alerts/app-unhealthy.kql'), severity: 1, every: 'PT5M', window: 'PT15M', lookBack: null, operator: 'GreaterThan', threshold: 1 }
-  { name: 'no-recent-backup', query: loadTextContent('../../shared/alerts/no-recent-backup.kql'), severity: 1, every: 'PT1H', window: 'P1D', lookBack: 'P2D', operator: 'LessThan', threshold: 1 }
+  { name: 'disk-nearly-full', query: loadTextContent('../../shared/alerts/disk-nearly-full.kql'), severity: 2, every: 'PT15M', window: 'PT15M', lookBack: null, threshold: 0 }
+  { name: 'app-unhealthy', query: loadTextContent('../../shared/alerts/app-unhealthy.kql'), severity: 1, every: 'PT5M', window: 'PT15M', lookBack: null, threshold: 1 }
+  { name: 'no-recent-backup', query: loadTextContent('../../shared/alerts/no-recent-backup.kql'), severity: 1, every: 'PT1H', window: 'P1D', lookBack: 'P2D', threshold: 0 }
 ]
 
 resource alerts 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = [
@@ -128,7 +128,7 @@ resource alerts 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = [
       overrideQueryTimeRange: a.lookBack
       autoMitigate: true
       criteria: {
-        allOf: [{ query: a.query, timeAggregation: 'Count', operator: a.operator, threshold: a.threshold }]
+        allOf: [{ query: a.query, timeAggregation: 'Count', operator: 'GreaterThan', threshold: a.threshold }]
       }
       actions: { actionGroups: [email.id] }
     }

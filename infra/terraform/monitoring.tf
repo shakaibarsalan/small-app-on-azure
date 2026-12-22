@@ -84,12 +84,12 @@ resource "azurerm_monitor_metric_alert" "vm" {
   }
 }
 
-# The queries are in infra/shared/alerts. Two look for bad lines, one for a good line that is missing.
+# The queries are in infra/shared/alerts. Each one returns rows only when something is wrong.
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "logs" {
   for_each = {
-    disk-nearly-full = { severity = 2, every = "PT15M", window = "PT15M", look_back = null, operator = "GreaterThan", threshold = 0 }
-    app-unhealthy    = { severity = 1, every = "PT5M", window = "PT15M", look_back = null, operator = "GreaterThan", threshold = 1 }
-    no-recent-backup = { severity = 1, every = "PT1H", window = "P1D", look_back = "P2D", operator = "LessThan", threshold = 1 }
+    disk-nearly-full = { severity = 2, every = "PT15M", window = "PT15M", look_back = null, threshold = 0 }
+    app-unhealthy    = { severity = 1, every = "PT5M", window = "PT15M", look_back = null, threshold = 1 }
+    no-recent-backup = { severity = 1, every = "PT1H", window = "P1D", look_back = "P2D", threshold = 0 }
   }
   name                      = "${each.key}-${local.name}"
   resource_group_name       = azurerm_resource_group.app.name
@@ -105,7 +105,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "logs" {
   criteria {
     query                   = file("${path.module}/../shared/alerts/${each.key}.kql")
     time_aggregation_method = "Count"
-    operator                = each.value.operator
+    operator                = "GreaterThan"
     threshold               = each.value.threshold
   }
   action {
