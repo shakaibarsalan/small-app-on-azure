@@ -75,9 +75,10 @@ Describe 'When someone deletes the records by mistake' {
         docker exec register-db psql -qXU register -c 'DELETE FROM items'
         Get-AppItem | Should -Be '[]'
 
-        $result = Restore-AppDatabase @account -SwapIn -Confirm:$false
+        /opt/register/ops/Restore.ps1 -SwapIn
         Get-AppItem | Should -Be $before
-        Get-Database | Should -Be 'register', $result.Previous
+        $kept = Get-Database | Where-Object { $_ -like 'register_before_*' }
+        docker exec register-db psql -XAtU register -d $kept -c 'SELECT count(*) FROM items' | Should -Be 0
     }
 }
 
@@ -93,7 +94,7 @@ Describe 'When the whole server is lost' {
         $timer = [Diagnostics.Stopwatch]::StartNew()
         /opt/register/vm/setup.sh
         Get-AppItem | Should -Be '[]'
-        $null = Restore-AppDatabase @account -SwapIn -Confirm:$false
+        /opt/register/ops/Restore.ps1 -SwapIn
         Get-AppItem | Should -Be $before
         Write-Host ('recovered in {0:n0} s, not counting the time Azure needs to create a VM' -f $timer.Elapsed.TotalSeconds)
     }
