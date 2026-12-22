@@ -1,5 +1,5 @@
 #cloud-config
-# Used by both the Terraform and the Bicep version. They replace the __NAMES__.
+# Used by both the Terraform and the Bicep version, which fill in the words between double underscores.
 write_files:
   - path: /etc/register/server.env
     permissions: "0600"

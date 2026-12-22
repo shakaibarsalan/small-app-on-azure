@@ -3,11 +3,13 @@ resource "azurerm_linux_virtual_machine" "app" {
   resource_group_name   = azurerm_resource_group.app.name
   location              = var.location
   size                  = var.vm_size
-  admin_username        = "azureadmin"
   network_interface_ids = [azurerm_network_interface.app.id]
   secure_boot_enabled   = true
   vtpm_enabled          = true
   tags                  = local.tags
+
+  admin_username                  = "azureadmin"
+  disable_password_authentication = true
 
   # Updates are installed by the maintenance window in patching.tf and at no other time.
   patch_mode                                             = "AutomaticByPlatform"
@@ -42,6 +44,11 @@ resource "azurerm_linux_virtual_machine" "app" {
   }
 
   boot_diagnostics {}
+
+  lifecycle {
+    # Only the first boot reads it. Without this, editing the script would replace the server and its data.
+    ignore_changes = [custom_data]
+  }
 }
 
 resource "azurerm_virtual_machine_extension" "monitor_agent" {

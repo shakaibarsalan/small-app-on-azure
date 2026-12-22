@@ -3,7 +3,7 @@ targetScope = 'resourceGroup'
 
 param location string = resourceGroup().location
 
-@allowed(['dev', 'test', 'prod'])
+@allowed(['dev', 'test', 'prod', 'dr'])
 param environment string = 'prod'
 
 @description('Storage account for database backups. Has to be unique in all of Azure.')
@@ -25,7 +25,7 @@ param operatorsGroupId string = ''
 
 param vmSize string = 'Standard_B2als_v2'
 
-@description('Git tag or branch to run.')
+@description('Git tag or branch to run. Read on first boot only.')
 param appVersion string = 'main'
 
 param monthlyBudgetUsd int = 60

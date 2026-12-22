@@ -9,8 +9,8 @@ variable "environment" {
   default     = "prod"
   description = "Goes into names and tags."
   validation {
-    condition     = contains(["dev", "test", "prod"], var.environment)
-    error_message = "Use dev, test or prod."
+    condition     = contains(["dev", "test", "prod", "dr"], var.environment)
+    error_message = "Use dev, test, prod or dr."
   }
 }
 
@@ -57,7 +57,7 @@ variable "vm_size" {
 variable "app_version" {
   type        = string
   default     = "main"
-  description = "Git tag or branch to run."
+  description = "Git tag or branch to run. Read on first boot only: see docs/runbook.md for updates."
 }
 
 variable "monthly_budget_usd" {
