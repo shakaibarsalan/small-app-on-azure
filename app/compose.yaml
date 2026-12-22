@@ -1,0 +1,44 @@
+name: register
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: register-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: register
+      POSTGRES_DB: register
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U register -d register"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    container_name: register-web
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://register:${DB_PASSWORD}@db/register
+    depends_on:
+      db: { condition: service_healthy }
+
+  proxy:
+    image: caddy:2-alpine
+    container_name: register-proxy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [web]
+
+volumes:
+  db-data:
+  caddy-data:

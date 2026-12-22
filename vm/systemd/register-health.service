@@ -1,0 +1,11 @@
+[Unit]
+Description=Check that the register is healthy
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/register/server.env
+ExecStart=/usr/bin/env pwsh -NoProfile -File /opt/register/ops/Health.ps1
+SyslogIdentifier=register-health
+TimeoutStartSec=2min

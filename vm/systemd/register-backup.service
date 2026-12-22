@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the register database
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/register/server.env
+ExecStart=/usr/bin/env pwsh -NoProfile -File /opt/register/ops/Backup.ps1
+SyslogIdentifier=register-backup
+TimeoutStartSec=15min
