@@ -1,0 +1,11 @@
+patchassessmentresources
+| where type =~ 'microsoft.compute/virtualmachines/patchassessmentresults'
+| extend vm = tostring(split(id, '/')[8]), counts = properties.availablePatchCountByClassification
+| project vm, resourceGroup,
+    assessedAt = todatetime(properties.lastModifiedDateTime),
+    status = tostring(properties.status),
+    critical = toint(counts.critical),
+    security = toint(counts.security),
+    other = toint(counts.other),
+    rebootPending = tobool(properties.rebootPending)
+| order by vm asc

@@ -1,0 +1,11 @@
+resources
+| where type in~ ('microsoft.compute/disks', 'microsoft.network/publicipaddresses', 'microsoft.compute/snapshots', 'microsoft.compute/virtualmachines')
+| extend finding = case(
+    type =~ 'microsoft.compute/disks' and tostring(properties.diskState) == 'Unattached', 'disk not attached to any VM',
+    type =~ 'microsoft.network/publicipaddresses' and isnull(properties.ipConfiguration) and isnull(properties.natGateway), 'public IP not in use',
+    type =~ 'microsoft.compute/snapshots' and todatetime(properties.timeCreated) < ago(90d), 'snapshot older than 90 days',
+    type =~ 'microsoft.compute/virtualmachines' and tostring(properties.extended.instanceView.powerState.code) == 'PowerState/stopped', 'VM stopped but still billed (not deallocated)',
+    '')
+| where isnotempty(finding)
+| project name, resourceGroup, type, finding, sku = tostring(sku.name), sizeGb = toint(properties.diskSizeGB), owner = tostring(tags.owner)
+| order by finding asc, name asc

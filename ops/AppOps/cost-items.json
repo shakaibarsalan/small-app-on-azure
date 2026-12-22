@@ -1,0 +1,7 @@
+[
+  { "item": "OS disk, 32 GB standard SSD", "unitsPerMonth": 1, "filter": "serviceName eq 'Storage' and productName eq 'Standard SSD Managed Disks' and meterName eq 'E4 LRS Disk'" },
+  { "item": "Public IP address", "unitsPerMonth": 730, "filter": "serviceName eq 'Virtual Network' and meterName eq 'Standard IPv4 Static Public IP'" },
+  { "item": "VM backup, one instance", "unitsPerMonth": 1, "filter": "serviceName eq 'Backup' and meterName eq 'Azure VM Protected Instance'" },
+  { "item": "VM backup, 40 GB in two regions", "unitsPerMonth": 40, "filter": "serviceName eq 'Backup' and meterName eq 'Standard GRS Data Stored'" },
+  { "item": "Database backups, 5 GB in two regions", "unitsPerMonth": 5, "filter": "serviceName eq 'Storage' and productName eq 'General Block Blob v2' and meterName eq 'Hot GRS Data Stored'" }
+]
