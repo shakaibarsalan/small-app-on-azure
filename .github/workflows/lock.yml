@@ -1,29 +1,13 @@
 name: lock
 on: push
 jobs:
-  format:
+  cost:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - run: find infra/bicep -name '*.bicep*' ! -name '*.json' -exec bicep format {} \;
-      - uses: actions/upload-artifact@v7
-        with: { name: bicep, path: infra/bicep }
-  rules:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: hashicorp/setup-terraform@v4
-        with: { terraform_version: "1.17.3", terraform_wrapper: false }
-      - run: terraform -chdir=infra/terraform init -backend=false
-      - run: terraform -chdir=infra/terraform test
-        continue-on-error: true
       - shell: pwsh
         run: |
-          Install-Module PSRule.Rules.Azure -RequiredVersion 1.47.0 -Scope CurrentUser -Force
-          ./tests/Export-Plans.ps1
-          Invoke-Pester tests/Parity.Tests.ps1 -Output Detailed
-          Import-Module PSRule.Rules.Azure
-          Get-Content out/bicep-resources.json -Raw | ConvertFrom-Json | Invoke-PSRule -Module PSRule.Rules.Azure -Outcome Fail -WarningAction Ignore | ForEach-Object { "RULE $($_.RuleName) | $($_.TargetName) | $($_.Info.Synopsis)" } | Sort-Object -Unique
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: plans, path: out }
+          Import-Module ./ops/AppOps
+          $r = Get-CostEstimate -VmSize Standard_B2als_v2, Standard_B2ls_v2, Standard_B2s, Standard_D2as_v5
+          $r | Format-Table VmSize, Vm, Rest, Total
+          $r[0].Items | Format-Table
