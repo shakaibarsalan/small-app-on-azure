@@ -1,0 +1,10 @@
+# Rules from PSRule for Azure that this small app breaks on purpose, or that don't apply to it.
+rule:
+  exclude:
+    - Azure.VM.Standalone           # one server is enough here: the plan is to restore, not to stay up through anything
+    - Azure.VM.PublicIPAttached     # a load balancer would cost about as much as the server
+    - Azure.VNET.PrivateSubnet      # same reason: it would need a NAT gateway
+    - Azure.PublicIP.AvailabilityZone  # one server is in one zone anyway
+    - Azure.Log.Replication         # the logs are for alerts and can be lost
+    - Azure.RSV.ReplicationAlert    # about Site Recovery, which isn't used
+    - Azure.Deployment.AdminUsername  # the user name isn't secret: sign-in needs a key, and port 22 is closed

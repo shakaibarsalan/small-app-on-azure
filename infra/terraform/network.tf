@@ -35,6 +35,19 @@ resource "azurerm_network_security_group" "app" {
     destination_address_prefix = "*"
     destination_port_ranges    = ["80", "443"]
   }
+
+  # A web server has no reason to log in to other machines.
+  security_rule {
+    name                       = "deny-remote-management-out"
+    priority                   = 200
+    direction                  = "Outbound"
+    access                     = "Deny"
+    protocol                   = "Tcp"
+    source_address_prefix      = "*"
+    source_port_range          = "*"
+    destination_address_prefix = "*"
+    destination_port_ranges    = ["22", "3389"]
+  }
 }
 
 resource "azurerm_subnet_network_security_group_association" "app" {

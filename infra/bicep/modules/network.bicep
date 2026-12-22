@@ -23,6 +23,20 @@ resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
           destinationPortRanges: ['80', '443']
         }
       }
+      // A web server has no reason to log in to other machines.
+      {
+        name: 'deny-remote-management-out'
+        properties: {
+          priority: 200
+          direction: 'Outbound'
+          access: 'Deny'
+          protocol: 'Tcp'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRanges: ['22', '3389']
+        }
+      }
     ]
   }
 }

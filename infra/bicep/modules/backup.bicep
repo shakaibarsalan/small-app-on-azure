@@ -94,6 +94,8 @@ resource vault 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
   sku: { name: 'Standard' }
   properties: {
     publicNetworkAccess: 'Enabled'
+    // Backups can't be deleted before their time unless this is turned off first.
+    securitySettings: { immutabilitySettings: { state: 'Unlocked' } }
     redundancySettings: { standardTierStorageRedundancy: 'GeoRedundant', crossRegionRestore: 'Enabled' }
   }
 

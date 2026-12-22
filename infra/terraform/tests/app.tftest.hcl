@@ -13,8 +13,8 @@ run "defaults" {
   command = plan
 
   assert {
-    condition     = alltrue([for r in azurerm_network_security_group.app.security_rule : toset(r.destination_port_ranges) == toset(["80", "443"])])
-    error_message = "Only the website may be open to the internet."
+    condition     = alltrue([for r in azurerm_network_security_group.app.security_rule : toset(r.destination_port_ranges) == toset(["80", "443"]) if r.direction == "Inbound" && r.access == "Allow"])
+    error_message = "Only the website may be open."
   }
   assert {
     condition     = azurerm_linux_virtual_machine.app.disable_password_authentication && azurerm_linux_virtual_machine.app.secure_boot_enabled

@@ -70,6 +70,7 @@ resource "azurerm_recovery_services_vault" "app" {
   sku                          = "Standard"
   storage_mode_type            = "GeoRedundant"
   cross_region_restore_enabled = true
+  immutability                 = "Unlocked" # backups can't be deleted before their time unless this is turned off first
   tags                         = local.tags
 }
 

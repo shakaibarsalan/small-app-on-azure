@@ -87,6 +87,7 @@ resource vmAlerts 'Microsoft.Insights/metricAlerts@2018-03-01' = [
       severity: a.severity
       windowSize: a.window
       evaluationFrequency: 'PT5M'
+      autoMitigate: true
       criteria: {
         'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
         allOf: [
@@ -108,9 +109,33 @@ resource vmAlerts 'Microsoft.Insights/metricAlerts@2018-03-01' = [
 
 // The queries are in infra/shared/alerts. Each one returns rows only when something is wrong.
 var logAlerts = [
-  { name: 'disk-nearly-full', query: loadTextContent('../../shared/alerts/disk-nearly-full.kql'), severity: 2, every: 'PT15M', window: 'PT15M', lookBack: null, threshold: 0 }
-  { name: 'app-unhealthy', query: loadTextContent('../../shared/alerts/app-unhealthy.kql'), severity: 1, every: 'PT5M', window: 'PT15M', lookBack: null, threshold: 1 }
-  { name: 'no-recent-backup', query: loadTextContent('../../shared/alerts/no-recent-backup.kql'), severity: 1, every: 'PT1H', window: 'P1D', lookBack: 'P2D', threshold: 0 }
+  {
+    name: 'disk-nearly-full'
+    query: loadTextContent('../../shared/alerts/disk-nearly-full.kql')
+    severity: 2
+    every: 'PT15M'
+    window: 'PT15M'
+    lookBack: null
+    threshold: 0
+  }
+  {
+    name: 'app-unhealthy'
+    query: loadTextContent('../../shared/alerts/app-unhealthy.kql')
+    severity: 1
+    every: 'PT5M'
+    window: 'PT15M'
+    lookBack: null
+    threshold: 1
+  }
+  {
+    name: 'no-recent-backup'
+    query: loadTextContent('../../shared/alerts/no-recent-backup.kql')
+    severity: 1
+    every: 'PT1H'
+    window: 'P1D'
+    lookBack: 'P2D'
+    threshold: 0
+  }
 ]
 
 resource alerts 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = [
@@ -143,8 +168,20 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
     timeGrain: 'Monthly'
     timePeriod: { startDate: budgetStart }
     notifications: {
-      Actual: { enabled: true, thresholdType: 'Actual', threshold: 80, operator: 'GreaterThan', contactEmails: [alertEmail] }
-      Forecasted: { enabled: true, thresholdType: 'Forecasted', threshold: 100, operator: 'GreaterThan', contactEmails: [alertEmail] }
+      Actual: {
+        enabled: true
+        thresholdType: 'Actual'
+        threshold: 80
+        operator: 'GreaterThan'
+        contactEmails: [alertEmail]
+      }
+      Forecasted: {
+        enabled: true
+        thresholdType: 'Forecasted'
+        threshold: 100
+        operator: 'GreaterThan'
+        contactEmails: [alertEmail]
+      }
     }
   }
 }
