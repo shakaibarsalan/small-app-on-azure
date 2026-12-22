@@ -103,6 +103,7 @@ Describe 'When the whole server is lost' {
         $timer = [Diagnostics.Stopwatch]::StartNew()
         /opt/register/vm/setup.sh
         Get-AppItem | Should -Be '[]'
+        { Backup-AppDatabase @account } | Should -Throw 'The database is empty but there are earlier backups.*'
         /opt/register/ops/Restore.ps1 -SwapIn
         Get-AppItem | Should -Be $before
         Write-Information ('recovered in {0:n0} s, not counting the time Azure needs to create a VM' -f $timer.Elapsed.TotalSeconds) -InformationAction Continue
