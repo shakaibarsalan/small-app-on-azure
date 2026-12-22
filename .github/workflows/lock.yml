@@ -1,12 +1,29 @@
 name: lock
 on: push
 jobs:
-  lock:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: find infra/bicep -name '*.bicep*' ! -name '*.json' -exec bicep format {} \;
+      - uses: actions/upload-artifact@v7
+        with: { name: bicep, path: infra/bicep }
+  rules:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v4
         with: { terraform_version: "1.17.3", terraform_wrapper: false }
-      - run: terraform -chdir=infra/terraform providers lock -platform=linux_amd64 -platform=darwin_arm64 -platform=windows_amd64
+      - run: terraform -chdir=infra/terraform init -backend=false
+      - run: terraform -chdir=infra/terraform test
+        continue-on-error: true
+      - shell: pwsh
+        run: |
+          Install-Module PSRule.Rules.Azure -RequiredVersion 1.47.0 -Scope CurrentUser -Force
+          ./tests/Export-Plans.ps1
+          Invoke-Pester tests/Parity.Tests.ps1 -Output Detailed
+          Import-Module PSRule.Rules.Azure
+          Get-Content out/bicep-resources.json -Raw | ConvertFrom-Json | Invoke-PSRule -Module PSRule.Rules.Azure -Outcome Fail -WarningAction Ignore | ForEach-Object { "RULE $($_.RuleName) | $($_.TargetName) | $($_.Info.Synopsis)" } | Sort-Object -Unique
       - uses: actions/upload-artifact@v7
-        with: { name: lock, path: infra/terraform/.terraform.lock.hcl, include-hidden-files: true }
+        if: always()
+        with: { name: plans, path: out }
