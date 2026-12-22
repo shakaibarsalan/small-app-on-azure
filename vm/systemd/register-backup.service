@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/register/server.env
+Environment=HOME=/root
 ExecStart=/usr/bin/env pwsh -NoProfile -File /opt/register/ops/Backup.ps1
 SyslogIdentifier=register-backup
 TimeoutStartSec=15min

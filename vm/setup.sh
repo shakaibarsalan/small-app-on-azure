@@ -23,7 +23,9 @@ if ! command -v pwsh >/dev/null; then
   apt-get update -q
   apt-get install -qy powershell
 fi
-pwsh -NoProfile -Command '
+# Looks only where the services will look, not in this shell's own module path.
+# shellcheck disable=SC2016
+env -u PSModulePath HOME=/root pwsh -NoProfile -Command '
   $ErrorActionPreference = "Stop"
   foreach ($name in "Az.Accounts", "Az.Storage") {
     if (-not (Get-Module -ListAvailable $name)) { Install-Module $name -Scope AllUsers -Force }

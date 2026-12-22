@@ -36,7 +36,7 @@ function Connect-BackupStorage {
     <# On the VM this signs in with the VM's own identity. The connection string is only for the storage emulator. #>
     param([Parameter(Mandatory)][string]$AccountName)
     if ($env:BACKUP_CONNECTION_STRING) { return New-AzStorageContext -ConnectionString $env:BACKUP_CONNECTION_STRING }
-    if (-not (Get-AzContext)) { $null = Connect-AzAccount -Identity }
+    if (-not (Get-AzContext)) { $null = Connect-AzAccount -Identity -Scope Process }
     New-AzStorageContext -StorageAccountName $AccountName -UseConnectedAccount
 }
 
@@ -201,8 +201,8 @@ function Get-CertificateDaysLeft {
 }
 
 function Get-DiskFreePercent {
-    $drive = Get-PSDrive -Name (Get-Item $HOME).PSDrive.Name
-    [math]::Round(100 * $drive.Free / ($drive.Free + $drive.Used))
+    $disk = [IO.DriveInfo]::new('/')
+    [math]::Round(100 * $disk.AvailableFreeSpace / $disk.TotalSize)
 }
 
 function Test-AppHealth {
