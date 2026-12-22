@@ -1,0 +1,75 @@
+name: checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  infrastructure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_version: "1.17.3", terraform_wrapper: false }
+      - uses: terraform-linters/setup-tflint@v6
+        with: { tflint_version: v0.66.0 }
+      - name: Terraform format, validate and lint
+        run: |
+          terraform fmt -check -diff -recursive infra/terraform
+          terraform -chdir=infra/terraform init -backend=false -input=false
+          terraform -chdir=infra/terraform validate
+          tflint --init --chdir=infra/terraform
+          tflint --chdir=infra/terraform
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+      - name: Terraform tests
+        run: terraform -chdir=infra/terraform test
+      - name: Bicep format and lint
+        run: |
+          bicep --version
+          bicep lint infra/bicep/main.bicep
+          Get-ChildItem infra/bicep -Recurse -Include *.bicep, *.bicepparam | ForEach-Object { bicep format $_ }
+          git diff --exit-code
+      - name: Compare Terraform and Bicep
+        run: |
+          Install-Module PSRule.Rules.Azure -RequiredVersion 1.47.0 -Scope CurrentUser -Force
+          ./tests/Export-Plans.ps1
+          Invoke-Pester tests/Parity.Tests.ps1 -CI -Output Detailed
+
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint
+        run: |
+          Invoke-ScriptAnalyzer -Path . -Recurse -Settings PSGallery -EnableExit
+          shellcheck vm/setup.sh
+      - name: Unit tests
+        run: Invoke-Pester tests/unit -CI -Output Detailed
+
+  server:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the storage emulator
+        run: docker run -d -p 127.0.0.1:10000:10000 mcr.microsoft.com/azure-storage/azurite:3.35.0 azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+      - name: Set up this machine as the server
+        shell: bash
+        run: |
+          sudo cp -r . /opt/register
+          sudo mkdir /etc/register
+          printf 'DOMAIN=localhost\nBACKUP_ACCOUNT=devstoreaccount1\nBACKUP_CONNECTION_STRING=UseDevelopmentStorage=true\n' | sudo tee /etc/register/server.env
+          sudo /opt/register/vm/setup.sh
+          sudo systemd-analyze verify /etc/systemd/system/register-*
+      - name: Use it, break it, restore it
+        shell: bash
+        run: sudo --preserve-env=GITHUB_ACTIONS pwsh -NoProfile -Command "Invoke-Pester /opt/register/tests/integration -CI -Output Detailed"
+      - name: Logs
+        if: failure()
+        shell: bash
+        run: |
+          sudo journalctl -u 'register-*' --no-pager | tail -100
+          sudo docker logs register-web 2>&1 | tail -50
