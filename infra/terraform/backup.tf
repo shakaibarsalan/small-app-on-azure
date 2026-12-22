@@ -25,11 +25,19 @@ resource "azurerm_storage_account" "backups" {
     bypass                     = ["AzureServices"]
     virtual_network_subnet_ids = [azurerm_subnet.app.id]
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "azurerm_storage_container" "backups" {
   name               = "database-backups"
   storage_account_id = azurerm_storage_account.backups.id
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "azurerm_storage_management_policy" "backups" {
@@ -82,6 +90,10 @@ resource "azurerm_backup_policy_vm" "daily" {
     count    = 8
     weekdays = ["Sunday"]
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "azurerm_backup_protected_vm" "app" {
@@ -89,4 +101,8 @@ resource "azurerm_backup_protected_vm" "app" {
   recovery_vault_name = azurerm_recovery_services_vault.app.name
   source_vm_id        = azurerm_linux_virtual_machine.app.id
   backup_policy_id    = azurerm_backup_policy_vm.daily.id
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
