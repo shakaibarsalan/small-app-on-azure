@@ -1,0 +1,12 @@
+name: lock
+on: push
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_version: "1.17.3", terraform_wrapper: false }
+      - run: terraform -chdir=infra/terraform providers lock -platform=linux_amd64 -platform=darwin_arm64 -platform=windows_amd64
+      - uses: actions/upload-artifact@v7
+        with: { name: lock, path: infra/terraform/.terraform.lock.hcl, include-hidden-files: true }
