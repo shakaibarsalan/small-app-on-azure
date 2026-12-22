@@ -4,7 +4,9 @@
 
 One small web app, an equipment register, and everything needed to run it on Azure: the server and its surroundings written in Terraform and again in Bicep, PowerShell for backup, restore, health, patching and cost, and a [runbook](docs/runbook.md).
 
-**It has never been deployed to a real Azure subscription.** I built it to learn this side of the work without paying for a cloud account. The next section says what has been tested and what hasn't.
+**It has never been deployed to a real Azure subscription.** I built and tested it without a cloud account, so the next section says what has been tested and what hasn't.
+
+The app is a stand-in and has no sign-in. Don't put real data in it.
 
 ## What is tested
 
@@ -22,7 +24,7 @@ Every push runs three jobs on GitHub's machines:
 
 Not tested, because it needs a subscription:
 
-- Azure accepting the templates. A mock can't know about quotas, name clashes or a setting that Azure refuses.
+- Azure accepting the templates. A mock can't know about quotas, name clashes or a setting that Azure refuses, or which changes would make Azure replace something. The runbook says what to look for in the plan.
 - Signing in with the VM's identity. The tests use Azurite, the storage emulator, with its published key.
 - The alerts firing, and the patch and unused-resource queries finding anything in a real workspace.
 - The [deploy workflow](.github/workflows/deploy.yml).
