@@ -1,0 +1,56 @@
+name: deploy
+
+# Never run so far: it needs an Azure subscription. docs/runbook.md lists what to set up first.
+# Use it from a private copy of this repository, because the saved plan can be downloaded from the run.
+on: workflow_dispatch
+
+concurrency: deploy
+
+permissions:
+  contents: read
+  id-token: write # signs in to Azure with a short-lived token, so there is no stored password
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_IN_AUTOMATION: "true"
+  TF_VAR_backup_account_name: ${{ vars.BACKUP_ACCOUNT_NAME }}
+  TF_VAR_dns_label: ${{ vars.DNS_LABEL }}
+  TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
+  TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+  TF_VAR_operators_group_id: ${{ vars.OPERATORS_GROUP_ID }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: infra/terraform
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_version: "1.17.3", terraform_wrapper: false }
+      - run: terraform init -input=false -backend-config="storage_account_name=${{ vars.STATE_ACCOUNT_NAME }}" -backend-config=container_name=state -backend-config=key=register.tfstate -backend-config=use_azuread_auth=true
+      - run: terraform plan -input=false -out=tfplan
+      - name: Show the plan to whoever approves it
+        run: |
+          { echo '```'; terraform show -no-color tfplan; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: tfplan, path: infra/terraform/tfplan, retention-days: 1 }
+
+  apply:
+    needs: plan
+    runs-on: ubuntu-24.04
+    environment: production # set a required reviewer on this environment
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_version: "1.17.3", terraform_wrapper: false }
+      - uses: actions/download-artifact@v8
+        with: { name: tfplan, path: infra/terraform }
+      - run: terraform init -input=false -backend-config="storage_account_name=${{ vars.STATE_ACCOUNT_NAME }}" -backend-config=container_name=state -backend-config=key=register.tfstate -backend-config=use_azuread_auth=true
+      - run: terraform apply -input=false tfplan

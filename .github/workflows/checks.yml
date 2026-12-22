@@ -31,7 +31,7 @@ jobs:
         run: |
           bicep --version
           bicep lint infra/bicep/main.bicep
-          find infra/bicep -name '*.bicep' -o -name '*.bicepparam' | xargs -n1 bicep format
+          find infra/bicep -name '*.bicep*' ! -name '*.json' -exec bicep format {} \;
           git diff --exit-code
       - name: Compare Terraform and Bicep
         shell: pwsh
