@@ -1,5 +1,5 @@
 backup_account_name  = "registerbackupsexample"
 dns_label            = "register-example"
-admin_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl example"
+admin_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFR/rSEaNPqyjb7pX+OEcNn4nxt9y83DRMQSMRZ6HEPi example"
 alert_email          = "ops@example.com"
 operators_group_id   = "00000000-0000-0000-0000-000000000001"
