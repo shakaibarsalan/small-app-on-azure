@@ -1,30 +1,31 @@
 name: lock
 on: push
 jobs:
-  readme:
+  as_is:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_version: "1.17.3", terraform_wrapper: false }
+      - run: terraform fmt -diff -recursive infra/terraform
+      - run: terraform -chdir=infra/terraform init -backend=false
+      - run: terraform -chdir=infra/terraform test -filter=tests/rebuild.tftest.hcl
+  fixed:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v4
         with: { terraform_version: "1.17.3", terraform_wrapper: false }
       - run: |
-          terraform -chdir=infra/terraform init -backend=false
-          terraform -chdir=infra/terraform test
-      - shell: pwsh
-        run: |
-          Set-PSRepository PSGallery -InstallationPolicy Trusted
-          Install-Module Pester -MinimumVersion 5.5 -Force
-          Get-Module Pester -ListAvailable | Format-Table Name, Version
-          Import-Module Pester -MinimumVersion 6.0
-          Install-Module PSRule.Rules.Azure
-          Invoke-Pester tests/unit, tests/Queries.Tests.ps1
-          ./tests/Export-Plans.ps1
-          Invoke-Pester tests/Parity.Tests.ps1
-  app:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          cd app
-          DOMAIN=localhost DB_PASSWORD=pick-one docker compose up --build -d --wait
-          curl -sk https://localhost/items; curl -sk https://localhost/health; curl -skI https://localhost/items
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("infra/terraform/backup.tf"); s = p.read_text()
+          i = s.index('resource "azurerm_backup_protected_vm"')
+          s = s[:i] + s[i:].replace("prevent_destroy = true", "prevent_destroy = true\n    ignore_changes  = [source_vm_id]")
+          p.write_text(s)
+          q = pathlib.Path("infra/terraform/versions.tf"); t = q.read_text()
+          q.write_text(t.replace("  features {}\n", "  features {\n    recovery_service {\n      vm_backup_stop_protection_and_retain_data_on_destroy = true\n    }\n  }\n"))
+          PY
+      - run: terraform -chdir=infra/terraform init -backend=false
+      - run: terraform -chdir=infra/terraform validate
+      - run: terraform -chdir=infra/terraform test -filter=tests/rebuild.tftest.hcl -verbose

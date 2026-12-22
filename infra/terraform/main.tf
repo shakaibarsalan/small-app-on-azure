@@ -17,3 +17,7 @@ output "url" {
 output "vm_name" {
   value = azurerm_linux_virtual_machine.app.name
 }
+
+output "vm_id" {
+  value = azurerm_linux_virtual_machine.app.id
+}
