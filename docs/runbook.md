@@ -22,7 +22,7 @@ If the server doesn't answer Run Command either, look at the boot log in the por
 |---|---|---|
 | `vm-down` | Service health in the portal, then the VM's activity log | Azure maintenance, or someone stopped it |
 | `app-unhealthy` | `journalctl -t register-health -n 20 --no-pager` names the check that failed | See below |
-| `no-recent-backup` | `journalctl -t register-backup -n 50 --no-pager` | Storage access, or the database is down |
+| `no-recent-backup` | `journalctl -t register-backup -n 50 --no-pager` | Storage access, or the database is down or empty |
 | `disk-nearly-full` | `df -h /; docker system df` | Old images (`docker image prune -a`), or databases kept after a restore |
 | `cpu-high` | `docker stats --no-stream` | Too much traffic, or a slow query |
 
@@ -114,6 +114,7 @@ Needed once, by someone who is Owner of the subscription:
 2. An app registration with a federated credential for this repository's `production` environment and one for its `main` branch. Give it Contributor and Role Based Access Control Administrator on the subscription, and Storage Blob Data Contributor on the state account.
 3. The repository variables that `.github/workflows/deploy.yml` reads, and a required reviewer on the `production` environment.
 4. `budget_start` set to the first day of the current month.
+5. After the deployment, `systemctl start register-backup` on the server. It proves that the VM can reach its backup account. Until the first backup exists, the health check fails and its alert goes off.
 
 By hand, with either tool:
 

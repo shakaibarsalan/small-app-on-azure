@@ -75,7 +75,7 @@ resource account 'Microsoft.Storage/storageAccounts@2024-01-01' = {
   }
 }
 
-// The VM may write backups and nothing else.
+// The VM may use its backup container and nothing else. That includes deleting: soft delete keeps a copy for 30 days.
 resource vmBackups 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   scope: account::blobs::container
   name: guid(account::blobs::container.id, vmName, blobDataContributor)
