@@ -11,6 +11,10 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    recovery_service {
+      vm_backup_stop_protection_and_retain_data_on_destroy = true # never delete backups with the server
+    }
+  }
   storage_use_azuread = true # the backup account has its shared keys turned off
 }

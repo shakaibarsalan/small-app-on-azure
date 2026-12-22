@@ -59,9 +59,10 @@ The database that was live is kept as `register_before_<time>`, so records enter
 
 When the server is beyond repair but the region is fine (the setup and restore are rehearsed, creating the VM is not):
 
-1. `terraform apply -replace=azurerm_linux_virtual_machine.app`. The backup account and the network stay.
+1. `terraform plan -replace=azurerm_linux_virtual_machine.app -out=tfplan` with the usual variables. Read it: the server, its extension, its assignments and its role may be replaced. The backup account, the vault and the public IP must not be. Then `terraform apply tfplan`. With Bicep, delete the VM and its disk, then deploy again.
 2. The first boot takes a few minutes. Follow it with `tail /var/log/cloud-init-output.log`.
 3. `/opt/register/ops/Restore.ps1 -SwapIn`.
+4. In the vault, start a backup of the VM by hand to see that the new one is covered.
 
 If the server is needed exactly as it was, for example to investigate, restore the VM from the vault under a new name instead.
 

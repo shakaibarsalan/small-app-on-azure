@@ -105,5 +105,8 @@ resource "azurerm_backup_protected_vm" "app" {
 
   lifecycle {
     prevent_destroy = true
+    # A rebuilt server has the same name and so the same ID. Without this, Terraform would want to
+    # drop the old server's backups along with it.
+    ignore_changes = [source_vm_id]
   }
 }
