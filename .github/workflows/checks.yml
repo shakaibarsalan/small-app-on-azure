@@ -39,6 +39,9 @@ jobs:
           Install-Module PSRule.Rules.Azure -RequiredVersion 1.47.0 -Scope CurrentUser -Force
           ./tests/Export-Plans.ps1
           Invoke-Pester tests/Parity.Tests.ps1 -CI -Output Detailed
+      - name: Microsoft's rules for Azure
+        shell: pwsh
+        run: Get-Content out/bicep-resources.json -Raw | ConvertFrom-Json | Assert-PSRule -Module PSRule.Rules.Azure -Outcome Fail, Error -WarningAction Ignore
 
   scripts:
     runs-on: ubuntu-24.04
@@ -51,9 +54,7 @@ jobs:
       - name: Lint PowerShell
         shell: pwsh
         run: |
-          # The excluded rule doesn't follow variables from BeforeAll into the tests that use them.
-          $found = @(Invoke-ScriptAnalyzer ops -Recurse -Severity Error, Warning) +
-            @(Invoke-ScriptAnalyzer tests -Recurse -Severity Error, Warning -ExcludeRule PSUseDeclaredVarsMoreThanAssignments)
+          $found = Invoke-ScriptAnalyzer . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
           $found | Format-List RuleName, ScriptName, Line, Message
           if ($found) { exit 1 }
       - name: Unit tests

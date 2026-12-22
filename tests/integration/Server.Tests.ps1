@@ -33,6 +33,15 @@ Describe 'A new server' {
     }
 }
 
+Describe 'Running the setup again' {
+    It 'keeps the records and the password' {
+        $items, $settings = (Get-AppItem), (Get-Content /etc/register/server.env -Raw)
+        /opt/register/vm/setup.sh
+        Get-AppItem | Should -Be $items
+        Get-Content /etc/register/server.env -Raw | Should -Be $settings
+    }
+}
+
 Describe 'Backups' {
     It 'are made by the nightly service, which writes the line the alert looks for' {
         systemctl start register-backup.service
@@ -96,7 +105,7 @@ Describe 'When the whole server is lost' {
         Get-AppItem | Should -Be '[]'
         /opt/register/ops/Restore.ps1 -SwapIn
         Get-AppItem | Should -Be $before
-        Write-Host ('recovered in {0:n0} s, not counting the time Azure needs to create a VM' -f $timer.Elapsed.TotalSeconds)
+        Write-Information ('recovered in {0:n0} s, not counting the time Azure needs to create a VM' -f $timer.Elapsed.TotalSeconds) -InformationAction Continue
     }
 }
 
