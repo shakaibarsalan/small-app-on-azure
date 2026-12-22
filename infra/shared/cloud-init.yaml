@@ -1,0 +1,11 @@
+#cloud-config
+# Used by both the Terraform and the Bicep version. They replace the __NAMES__.
+write_files:
+  - path: /etc/register/server.env
+    permissions: "0600"
+    content: |
+      DOMAIN=__DOMAIN__
+      BACKUP_ACCOUNT=__BACKUP_ACCOUNT__
+runcmd:
+  - git clone --depth 1 --branch __APP_VERSION__ https://github.com/shakaibarsalan/small-app-on-azure /opt/register
+  - /opt/register/vm/setup.sh

@@ -1,0 +1,3 @@
+Syslog
+| where TimeGenerated > ago(26h)
+| where ProcessName == "register-backup" and SyslogMessage startswith "backup ok"

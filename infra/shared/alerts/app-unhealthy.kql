@@ -1,0 +1,2 @@
+Syslog
+| where ProcessName == "register-health" and SyslogMessage has "FAILED"

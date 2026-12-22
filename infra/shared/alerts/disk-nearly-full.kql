@@ -1,0 +1,4 @@
+Perf
+| where ObjectName == "Logical Disk" and CounterName == "% Used Space" and InstanceName == "/"
+| summarize Used = avg(CounterValue) by bin(TimeGenerated, 15m)
+| where Used > 85
