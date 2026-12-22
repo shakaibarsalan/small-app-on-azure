@@ -81,3 +81,4 @@ jobs:
         run: |
           sudo journalctl -t register-backup -t register-health -t register-restore-test --no-pager | tail -60
           sudo docker logs register-web 2>&1 | tail -50
+          sudo ss -tanp '( sport = :80 or sport = :443 )'

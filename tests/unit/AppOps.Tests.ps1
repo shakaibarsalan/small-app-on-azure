@@ -1,8 +1,9 @@
 # No Azure, Docker or network needed: everything outside the module is replaced.
 BeforeAll {
-    foreach ($name in 'New-AzStorageContext', 'Get-AzContext', 'Connect-AzAccount', 'Get-AzStorageBlob', 'Get-AzStorageBlobContent', 'Set-AzStorageBlobContent', 'Search-AzGraph', 'docker') {
+    foreach ($name in 'Get-AzContext', 'Connect-AzAccount', 'Get-AzStorageBlob', 'Get-AzStorageBlobContent', 'Set-AzStorageBlobContent', 'Search-AzGraph', 'docker') {
         Set-Item "function:global:$name" { }
     }
+    function global:New-AzStorageContext { 'context' }
     Import-Module "$PSScriptRoot/../../ops/AppOps" -Force
     $now = [datetime]::UtcNow
     function Get-Name([double]$HoursAgo) { $now.AddHours(-$HoursAgo).ToString('yyyyMMddTHHmmssZ') }
