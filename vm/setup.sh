@@ -35,7 +35,13 @@ env -u PSModulePath HOME=/root pwsh -NoProfile -Command '
 chmod 600 "$settings"
 grep -q '^DB_PASSWORD=' "$settings" || echo "DB_PASSWORD=$(openssl rand -hex 24)" >>"$settings"
 
-docker compose --env-file "$settings" -f app/compose.yaml up -d --build --wait
+# Seen once in testing: Docker calls a port taken when nothing is using it. A second try is harmless.
+for try in 1 2 3; do
+  docker compose --env-file "$settings" -f app/compose.yaml up -d --build --wait && break
+  [ "$try" -lt 3 ] || { echo "the app did not start" >&2; exit 1; }
+  echo "the app did not start, trying again" >&2
+  sleep 5
+done
 
 for unit in vm/systemd/*; do
   install -m 644 "$unit" /etc/systemd/system/

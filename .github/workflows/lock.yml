@@ -1,18 +1,30 @@
 name: lock
 on: push
 jobs:
-  port:
+  readme:
     runs-on: ubuntu-24.04
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] } }
     steps:
       - uses: actions/checkout@v7
-      - run: docker run -d -p 127.0.0.1:10000:10000 mcr.microsoft.com/azure-storage/azurite:3.35.0 azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+      - uses: hashicorp/setup-terraform@v4
+        with: { terraform_version: "1.17.3", terraform_wrapper: false }
       - run: |
-          echo "RANGE $(cat /proc/sys/net/ipv4/ip_local_port_range)"
-          sudo ss -tlnp | sed 's/^/BEFORE /'
-          (for i in $(seq 1 600); do sudo ss -Htanp '( sport = :443 )' | sed "s/^/WATCH $i /"; sleep 0.2; done) &
-          sudo cp -r . /opt/register
-          sudo mkdir /etc/register
-          printf 'DOMAIN=localhost\nBACKUP_ACCOUNT=devstoreaccount1\nBACKUP_CONNECTION_STRING=UseDevelopmentStorage=true\n' | sudo tee /etc/register/server.env
-          sudo /opt/register/vm/setup.sh && echo "RESULT ok" || { echo "RESULT failed"; sudo ss -tanp | sed 's/^/AFTER /'; }
-          kill %1 || true
+          terraform -chdir=infra/terraform init -backend=false
+          terraform -chdir=infra/terraform test
+      - shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.5 -Force
+          Get-Module Pester -ListAvailable | Format-Table Name, Version
+          Import-Module Pester -MinimumVersion 6.0
+          Install-Module PSRule.Rules.Azure
+          Invoke-Pester tests/unit, tests/Queries.Tests.ps1
+          ./tests/Export-Plans.ps1
+          Invoke-Pester tests/Parity.Tests.ps1
+  app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          cd app
+          DOMAIN=localhost DB_PASSWORD=pick-one docker compose up --build -d --wait
+          curl -sk https://localhost/items; curl -sk https://localhost/health; curl -skI https://localhost/items

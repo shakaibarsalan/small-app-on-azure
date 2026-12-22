@@ -70,6 +70,7 @@ resource "azurerm_monitor_metric_alert" "vm" {
   severity            = each.value.severity
   window_size         = each.value.window
   frequency           = "PT5M"
+  auto_mitigate       = true
   tags                = local.tags
 
   criteria {

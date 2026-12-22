@@ -1,4 +1,4 @@
-# The VM may write backups and nothing else.
+# The VM may use its backup container and nothing else. That includes deleting: soft delete keeps a copy for 30 days.
 resource "azurerm_role_assignment" "vm_backups" {
   scope                = azurerm_storage_container.backups.id
   role_definition_name = "Storage Blob Data Contributor"

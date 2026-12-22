@@ -66,6 +66,8 @@ function Backup-AppDatabase {
     .DESCRIPTION
     The row counts and hashes in the manifest come from the same snapshot as the dump, so people can keep
     working during the backup and a later restore can still be compared exactly.
+    An empty database is not backed up unless there are no backups yet: right after a rebuild it would become
+    the newest backup, and the next restore would bring back nothing.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$AccountName)
@@ -86,6 +88,10 @@ DO `$`$ BEGIN RAISE EXCEPTION 'pg_dump failed'; END `$`$;
 \endif
 COMMIT;
 "@ | ConvertFrom-Json -AsHashtable
+        $rows = ($tables.Values.rows | Measure-Object -Sum).Sum
+        if (-not $rows -and (Get-BackupName $context)) {
+            throw 'The database is empty but there are earlier backups. Restore one of them, or delete them if starting over is intended.'
+        }
         $dump = Join-Path $folder 'db.dump'
         docker cp -q "${DbContainer}:/tmp/backup.dump" $dump
         docker exec $DbContainer rm /tmp/backup.dump
@@ -95,7 +101,7 @@ COMMIT;
         foreach ($file in 'db.dump', 'manifest.json') {
             $null = Set-AzStorageBlobContent -File (Join-Path $folder $file) -Container $BlobContainer -Blob "$Database/$name/$file" -Context $context -Force
         }
-        [pscustomobject]@{ Name = $name; Bytes = $manifest.bytes; Tables = $tables.Count; Rows = ($tables.Values.rows | Measure-Object -Sum).Sum }
+        [pscustomobject]@{ Name = $name; Bytes = $manifest.bytes; Tables = $tables.Count; Rows = $rows }
     }
     finally { Remove-Item $folder -Recurse -Force }
 }

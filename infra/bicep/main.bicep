@@ -49,7 +49,15 @@ module vm 'modules/vm.bicep' = {
     vmSize: vmSize
     adminSshPublicKey: adminSshPublicKey
     nicId: network.outputs.nicId
-    customData: replace(replace(replace(loadTextContent('../shared/cloud-init.yaml'), '__DOMAIN__', domain), '__BACKUP_ACCOUNT__', backupAccountName), '__APP_VERSION__', appVersion)
+    customData: replace(
+      replace(
+        replace(loadTextContent('../shared/cloud-init.yaml'), '__DOMAIN__', domain),
+        '__BACKUP_ACCOUNT__',
+        backupAccountName
+      ),
+      '__APP_VERSION__',
+      appVersion
+    )
   }
 }
 
